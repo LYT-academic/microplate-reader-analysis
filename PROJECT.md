@@ -163,7 +163,7 @@ P(t)=C_{\mathrm{corrected}}(t)-C_{\mathrm{corrected}}(0)
 - `templates/experiment.yaml`：带注释的默认配置模板，标准曲线留空，未填写时 `load_config` 报错；Colab 教程用表单单元格调用 `config.write_config` 生成 `experiment.yaml`（仅暴露信号类型、单位、标准曲线、反应窗口、min_drop，其余默认），写入后立即校验，失败则删除文件并报错。
 - `examples/synthetic_assay/`：合成示例输入（由脚本生成并入库）。
 - `tests/test_e2e.py`：端到端集成测试（合成数据校验已知速率、异常剔除、基准回退、xlsx 板图、CLI 出图；合成示例）。
-- 输出：`01_processed_readings.csv`、`02_anomaly_report.csv`（逐孔检测）、`03_warnings.csv`（不中断的警告）、`04_replicate_activity.csv`（含拟合参数）、`05_summary.csv`、`06_residual_activity.csv`、`run_info.json`（输入哈希、配置、版本）、`figures/`、`report.zh.html`/`report.en.html`/`report.ja.html`。`03_warnings.csv` 的说明列为 `message_zh`/`message_en`/`message_ja`。图内文字固定为英文，三个报告共用同一批图。命令行报错与 `validate` 输出仅中文。
+- 输出：`01_processed_readings.csv`、`02_anomaly_report.csv`（逐孔检测）、`03_warnings.csv`（不中断的警告）、`04_replicate_activity.csv`（含拟合参数）、`05_summary.csv`、`06_residual_activity.csv`、`run_info.json`（输入哈希、配置、版本）、`figures/`、`report.zh.html`/`report.en.html`/`report.ja.html`。`03_warnings.csv` 的说明列为 `message_zh`/`message_en`/`message_ja`。图内文字固定为英文，三个报告共用同一批图。命令行（`run`、`validate`）的所有终端输出与报错统一为英文，不随报告语言变化。
 
 ## 11. 执行
 

@@ -142,7 +142,7 @@ def test_validation_reports_missing_blank_group(tmp_path):
     layout = pd.read_csv(tmp_path / "layout.csv")
     layout.loc[layout["role"] == "blank", "blank_group"] = "other"
     layout.to_csv(tmp_path / "layout.csv", index=False)
-    with pytest.raises(ValueError, match="没有 blank 孔"):
+    with pytest.raises(ValueError, match="has no blank wells"):
         analyze(tmp_path)
 
 
@@ -234,8 +234,8 @@ def test_infeasible_method_a_window_stops_before_running(tmp_path):
     with pytest.raises(ValueError) as error:
         analyze(tmp_path)
     message = str(error.value)
-    assert "method_a.window_s=60 s" in message and "至少需要 6 个读数点" in message
-    assert "增大到至少 100 s" in message and "pre0h/sample-1" in message
+    assert "method_a.window_s=60 s" in message and "needs at least 6 readings" in message
+    assert "Increase method_a.window_s to at least 100 s" in message and "pre0h/sample-1" in message
     assert not (tmp_path / "out" / "04_replicate_activity.csv").exists()
 
 
@@ -247,7 +247,7 @@ def test_infeasible_anomaly_window_and_method_b_points_are_reported_together(tmp
         analyze(tmp_path)
     message = str(error.value)
     assert "anomaly.window_s=20 s" in message and "method_b.min_points=40" in message
-    assert "不超过 16" in message
+    assert "at most 16" in message
 
 
 def test_flat_sample_is_nd_with_zero_activity_and_counted_in_mean(tmp_path):
@@ -309,7 +309,7 @@ def test_legend_reports_nd_only_when_present(tmp_path):
 
 def test_default_template_requires_standard_curve_and_matches_defaults(tmp_path):
     template = ROOT / "templates" / "experiment.yaml"
-    with pytest.raises(ValueError, match="standard_curve 未填写"):
+    with pytest.raises(ValueError, match="standard_curve is not filled in"):
         load_config(template)
     filled = (
         template.read_text(encoding="utf-8")
@@ -340,7 +340,7 @@ def test_write_config_from_form_values(tmp_path):
 
 def test_write_config_rejects_missing_curve_and_removes_file(tmp_path):
     fields = {"signal_type": "absorbance", "signal_unit": "A", "intercept": "", "slope": "", "concentration_unit": "mM"}
-    with pytest.raises(ValueError, match="standard_curve 未填写"):
+    with pytest.raises(ValueError, match="standard_curve is not filled in"):
         write_config(tmp_path / "experiment.yaml", fields)
     assert not (tmp_path / "experiment.yaml").exists()
     with pytest.raises(ValueError, match="min_drop"):

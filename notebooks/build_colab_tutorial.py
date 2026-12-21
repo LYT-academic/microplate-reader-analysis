@@ -92,21 +92,21 @@ blank は実験デザイン単位の酵素なし対照で、サンプルは `bla
 
 `validate` 在计算前检查结构、反应窗口内的读数点数是否足够、`blank_group` 是否存在。
 条件不满足时程序终止并说明原因与应修改的配置项；blank 与样品条件不一致只给出警告。
-终端提示信息为中文。
+终端提示信息为英文。
 """,
         """
 ## 3 Check the inputs
 
 Before any calculation, `validate` checks the structure, whether the reaction window holds enough readings, and whether each `blank_group` exists.
 When a condition is not met the program stops and states the reason and the setting to change; a mismatch between blank and sample conditions only gives a warning.
-Terminal messages are in Chinese.
+Terminal messages are in English.
 """,
         """
 ## 3 入力のチェック
 
 `validate` は計算の前に、構造、反応ウィンドウ内の測定点数が足りているか、`blank_group` が存在するかを確認します。
 条件を満たさない場合はプログラムが停止し、理由と修正すべき設定を表示します。blank とサンプルの条件が一致しない場合は警告のみです。
-端末に出るメッセージは中国語です。
+端末に出るメッセージは英語です。
 """,
     ),
     "h4": ("## 4 运行分析", "## 4 Run the analysis", "## 4 解析の実行"),

@@ -31,7 +31,7 @@ def read_layout(path):
 
 def _missing_columns(table, required, name):
     missing = [c for c in required if c not in table.columns]
-    return [f"{name} 缺少列: {missing}"] if missing else []
+    return [f"{name} is missing columns: {missing}"] if missing else []
 
 
 def _check_readings(readings):
@@ -40,31 +40,33 @@ def _check_readings(readings):
         numeric = pd.to_numeric(readings[column], errors="coerce")
         bad = readings.loc[numeric.isna(), ["run_id", "well", column]]
         if len(bad):
-            problems.append(f"readings.{column} 含缺失或非数值 {len(bad)} 处，例如: {bad.head(3).to_dict('records')}")
+            problems.append(
+                f"readings.{column} has {len(bad)} missing or non-numeric values, e.g. {bad.head(3).to_dict('records')}"
+            )
     dup = readings.duplicated(["run_id", "well", "time_s"], keep=False)
     if dup.any():
-        problems.append(f"readings 中 (run_id, well, time_s) 重复 {int(dup.sum())} 行")
+        problems.append(f"readings has {int(dup.sum())} duplicated (run_id, well, time_s) rows")
     return problems
 
 
 def _check_layout_rows(layout, x_factor):
     problems = []
     if layout.duplicated(["run_id", "well"]).any():
-        problems.append("layout 中 (run_id, well) 重复")
+        problems.append("layout has duplicated (run_id, well)")
     bad_roles = set(layout["role"].dropna()) - set(ROLES)
     if bad_roles or layout["role"].isna().any():
-        problems.append(f"layout.role 只能为 {ROLES}，发现: {sorted(bad_roles)}")
+        problems.append(f"layout.role must be one of {ROLES}, found: {sorted(bad_roles)}")
     samples = layout[layout["role"] == "sample"]
     required = ["sample_id", "replicate", "enzyme", "enzyme_conc", "enzyme_conc_unit", "blank_group", x_factor]
     for column in required:
         if column in samples.columns and samples[column].isna().any():
-            problems.append(f"layout 中 role=sample 的行存在空的 {column}")
+            problems.append(f"layout rows with role=sample have an empty {column}")
     if x_factor in layout.columns:
         non_numeric = pd.to_numeric(layout[x_factor], errors="coerce").isna() & layout[x_factor].notna()
         if non_numeric.any():
-            problems.append(f"layout.{x_factor} 含非数值")
+            problems.append(f"layout.{x_factor} contains non-numeric values")
     if layout.loc[layout["role"] == "blank", "blank_group"].isna().any():
-        problems.append("layout 中 role=blank 的行存在空的 blank_group")
+        problems.append("layout rows with role=blank have an empty blank_group")
     return problems
 
 
@@ -73,9 +75,9 @@ def _check_wells(readings, layout):
     reading_wells = set(map(tuple, readings[["run_id", "well"]].drop_duplicates().to_numpy()))
     layout_wells = set(map(tuple, layout[["run_id", "well"]].to_numpy()))
     if reading_wells - layout_wells:
-        problems.append(f"readings 中的孔未在 layout 登记: {sorted(reading_wells - layout_wells)[:5]}")
+        problems.append(f"wells in readings are not registered in layout: {sorted(reading_wells - layout_wells)[:5]}")
     if layout_wells - reading_wells:
-        problems.append(f"layout 中的孔没有读数: {sorted(layout_wells - reading_wells)[:5]}")
+        problems.append(f"wells in layout have no readings: {sorted(layout_wells - reading_wells)[:5]}")
     return problems
 
 
@@ -83,7 +85,7 @@ def _check_blanks(layout):
     samples = layout[layout["role"] == "sample"]
     blanks = layout[layout["role"] == "blank"]
     missing = set(samples["blank_group"].dropna()) - set(blanks["blank_group"].dropna())
-    problems = [f"样品引用的 blank_group 没有 blank 孔: {sorted(missing)}"] if missing else []
+    problems = [f"blank_group referenced by samples has no blank wells: {sorted(missing)}"] if missing else []
     warnings = []
     for group, blank_rows in blanks.groupby("blank_group"):
         referencing = samples[samples["blank_group"] == group]
@@ -114,8 +116,8 @@ def _shortfalls(data, window_s, needed):
 
 
 def _describe(rows, with_window):
-    shown = ", ".join(f"{r['well']}（{r['in_window']} 点）" for r in rows[:5])
-    return shown + (f" 等共 {len(rows)} 个孔" if len(rows) > 5 else "")
+    shown = ", ".join(f"{r['well']} ({r['in_window']} points)" for r in rows[:5])
+    return shown + (f" and others, {len(rows)} wells in total" if len(rows) > 5 else "")
 
 
 def _check_feasibility(readings, layout, config):
@@ -130,13 +132,20 @@ def _check_feasibility(readings, layout, config):
     short = _shortfalls(data, anomaly.window_s, 3)
     if short:
         problems.append(
-            _window_message("anomaly.window_s", anomaly.window_s, 3, "异常检测至少需要 3 个读数点做线性回归", short)
+            _window_message(
+                "anomaly.window_s",
+                anomaly.window_s,
+                3,
+                "anomaly detection needs at least 3 readings for the linear regression",
+                short,
+            )
         )
     needed = 2 * a.n_edge_points
     short = _shortfalls(samples, a.window_s, needed)
     if short:
         reason = (
-            f"Method A 取起始 {a.n_edge_points} 点与末尾 {a.n_edge_points} 点且互不重叠，至少需要 {needed} 个读数点"
+            f"Method A uses the first {a.n_edge_points} and the last {a.n_edge_points} points without overlap "
+            f"and needs at least {needed} readings"
         )
         problems.append(
             _window_message("method_a.window_s", a.window_s, needed, reason, short, "method_a.n_edge_points")
@@ -145,20 +154,24 @@ def _check_feasibility(readings, layout, config):
     if short:
         fewest = min(r["total"] for r in short)
         problems.append(
-            f"method_b.min_points={b.min_points} 大于部分样品孔的读数总数，这些孔无法拟合线性区间: "
-            f"{_describe(short, False)}。请将 method_b.min_points 减小到不超过 {fewest}，或检查 readings 是否缺失。"
+            f"method_b.min_points={b.min_points} exceeds the total number of readings of some sample wells, "
+            f"which cannot be fitted: {_describe(short, False)}. "
+            f"Reduce method_b.min_points to at most {fewest}, or check whether readings are missing."
         )
     return problems
 
 
 def _window_message(key, window_s, needed, reason, short, alt_key=None):
-    message = f"{key}={window_s:g} s 内读数点数不足（{reason}）。涉及: {_describe(short, True)}。"
+    message = f"Too few readings within {key}={window_s:g} s ({reason}). Affected: {_describe(short, True)}. "
     required = [r["required_window"] for r in short]
     if all(r is not None for r in required):
-        message += f"请将 {key} 增大到至少 {max(required):g} s"
-        message += f"，或减小 {alt_key}。" if alt_key else "。"
+        message += f"Increase {key} to at least {max(required):g} s"
+        message += f", or reduce {alt_key}." if alt_key else "."
     else:
-        message += f"部分孔读数总数少于 {needed} 点，增大窗口无法解决，请检查 readings 或调整相关参数。"
+        message += (
+            f"Some wells have fewer than {needed} readings in total, which a larger window cannot fix; "
+            "check readings or adjust the related parameters."
+        )
     return message
 
 
@@ -167,14 +180,14 @@ def validate_inputs(readings, layout, config):
     problems += _missing_columns(layout, LAYOUT_REQUIRED, "layout")
     x_factor = config.residual.x_factor
     if not problems and x_factor not in _condition_columns(layout):
-        problems.append(f"residual.x_factor={x_factor} 不是 layout 中的条件列")
+        problems.append(f"residual.x_factor={x_factor} is not a condition column of layout")
     if problems:
-        raise ValueError("输入结构错误:\n" + "\n".join(problems))
+        raise ValueError("input structure errors:\n" + "\n".join(problems))
     problems = _check_readings(readings) + _check_layout_rows(layout, x_factor) + _check_wells(readings, layout)
     blank_problems, warnings = _check_blanks(layout)
     problems += blank_problems
     if not problems:
         problems += _check_feasibility(readings, layout, config)
     if problems:
-        raise ValueError("输入数据错误:\n" + "\n".join(problems))
+        raise ValueError("input data errors:\n" + "\n".join(problems))
     return warnings

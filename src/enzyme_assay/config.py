@@ -20,7 +20,7 @@ def unit_factor(source, target):
     source, target = normalize_unit(source), normalize_unit(target)
     for unit in (source, target):
         if unit not in UNIT_TO_MOLAR:
-            raise ValueError(f"未知浓度单位: {unit}，可选: {sorted(UNIT_TO_MOLAR)}")
+            raise ValueError(f"unknown concentration unit: {unit}; available: {sorted(UNIT_TO_MOLAR)}")
     return UNIT_TO_MOLAR[source] / UNIT_TO_MOLAR[target]
 
 
@@ -76,7 +76,7 @@ def _section(raw, name, defaults):
     section = dict(raw.get(name) or {})
     unknown = set(section) - set(defaults)
     if unknown:
-        raise ValueError(f"{name} 含未知参数: {sorted(unknown)}，可用: {sorted(defaults)}")
+        raise ValueError(f"{name} contains unknown parameters: {sorted(unknown)}; available: {sorted(defaults)}")
     return {**defaults, **section}
 
 
@@ -87,17 +87,17 @@ def _require(condition, message):
 
 def _standard_curve(raw):
     curve = raw.get("standard_curve")
-    _require(curve, "absorbance/fluorescence 需要 standard_curve")
+    _require(curve, "standard_curve is required for absorbance/fluorescence")
     missing = {"intercept", "slope", "slope_unit", "concentration_unit"} - set(curve)
-    _require(not missing, f"standard_curve 缺少: {sorted(missing)}")
+    _require(not missing, f"standard_curve is missing: {sorted(missing)}")
     blank = sorted(k for k in missing | set(curve) if curve.get(k) is None)
-    _require(not blank, f"standard_curve 未填写: {blank}")
+    _require(not blank, f"standard_curve is not filled in: {blank}")
     expected = f"{raw['signal_unit']}/{normalize_unit(curve['concentration_unit'])}"
     _require(
         normalize_unit(curve["slope_unit"]) == expected,
-        f"slope_unit 应为 {expected}（signal_unit/concentration_unit），当前为 {curve['slope_unit']}",
+        f"slope_unit must be {expected} (signal_unit/concentration_unit), got {curve['slope_unit']}",
     )
-    _require(float(curve["slope"]) != 0, "slope 不能为 0")
+    _require(float(curve["slope"]) != 0, "slope must not be 0")
     return StandardCurve(
         float(curve["intercept"]),
         float(curve["slope"]),
@@ -109,23 +109,26 @@ def _standard_curve(raw):
 def load_config(path):
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     signal_type = raw.get("signal_type")
-    _require(signal_type in SIGNAL_TYPES, f"signal_type 必须为 {SIGNAL_TYPES}")
+    _require(signal_type in SIGNAL_TYPES, f"signal_type must be one of {SIGNAL_TYPES}")
     report_unit = normalize_unit(raw.get("report_unit", "uM"))
     unit_factor(report_unit, report_unit)
 
     curve = data_unit = None
     if signal_type == "concentration":
-        _require("concentration_unit" in raw, "signal_type=concentration 需要 concentration_unit")
+        _require("concentration_unit" in raw, "concentration_unit is required for signal_type=concentration")
         data_unit = normalize_unit(raw["concentration_unit"])
         unit_factor(data_unit, report_unit)
     else:
-        _require("signal_unit" in raw, "absorbance/fluorescence 需要 signal_unit")
+        _require("signal_unit" in raw, "signal_unit is required for absorbance/fluorescence")
         curve = _standard_curve(raw)
         unit_factor(curve.concentration_unit, report_unit)
 
     min_drop_default = 0.003 if signal_type == "absorbance" else None
     anomaly = _section(raw, "anomaly", {"window_s": 180, "min_r2": 0.7, "min_drop": min_drop_default})
-    _require(anomaly["min_drop"] is not None, "非 absorbance 信号需要显式设置 anomaly.min_drop（信号单位）")
+    _require(
+        anomaly["min_drop"] is not None,
+        "anomaly.min_drop (in signal units) must be set explicitly for non-absorbance signals",
+    )
     method_a = _section(raw, "method_a", {"window_s": 180, "n_edge_points": 3})
     method_b = _section(raw, "method_b", {"min_points": 6, "min_r2": 0.98, "activity_alpha": 0.05})
     residual = _section(
@@ -137,9 +140,9 @@ def load_config(path):
             "min_reference_activity": 0,
         },
     )
-    _require(method_a["n_edge_points"] >= 1, "n_edge_points 至少为 1")
-    _require(method_b["min_points"] >= 3, "min_points 至少为 3")
-    _require(0 < method_b["activity_alpha"] < 1, "activity_alpha 必须在 0 与 1 之间")
+    _require(method_a["n_edge_points"] >= 1, "n_edge_points must be at least 1")
+    _require(method_b["min_points"] >= 3, "min_points must be at least 3")
+    _require(0 < method_b["activity_alpha"] < 1, "activity_alpha must be between 0 and 1")
 
     return Config(
         signal_type=signal_type,

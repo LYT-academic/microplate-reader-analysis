@@ -15,11 +15,11 @@ def _add_inputs(parser):
 def build_parser():
     parser = argparse.ArgumentParser(prog="enzyme-assay")
     commands = parser.add_subparsers(dest="command", required=True)
-    run = commands.add_parser("run", help="完整分析并输出表格与图")
+    run = commands.add_parser("run", help="run the full analysis and write tables, figures and reports")
     _add_inputs(run)
     run.add_argument("--out", required=True)
     run.add_argument("--no-figures", action="store_true")
-    check = commands.add_parser("validate", help="只检查输入文件")
+    check = commands.add_parser("validate", help="check the input files only")
     _add_inputs(check)
     return parser
 
@@ -30,11 +30,11 @@ def main(argv=None):
         if args.command == "validate":
             warnings = validate_inputs(read_readings(args.readings), read_layout(args.layout), load_config(args.config))
             for warning in warnings:
-                print(f"警告[{warning['category']}] {warning['subject']}: {warning['message_zh']}", file=sys.stderr)
-            print("输入检查通过")
+                print(f"warning [{warning['category']}] {warning['subject']}: {warning['message_en']}", file=sys.stderr)
+            print("input check passed")
         else:
             run_analysis(args.readings, args.layout, args.config, args.out, make_figures=not args.no_figures)
-            print(f"分析完成，结果位于 {args.out}")
+            print(f"analysis finished, results in {args.out}")
     except ValueError as error:
         print(error, file=sys.stderr)
         sys.exit(1)

@@ -54,7 +54,9 @@ def _blank_series(usable, blank_group):
     blanks = usable[(usable["role"] == "blank") & (usable["blank_group"] == blank_group)]
     series = [(w["t_rel_s"].to_numpy(), w["conc_raw"].to_numpy()) for _, w in blanks.groupby(["run_id", "well"])]
     if not series:
-        raise ValueError(f"blank_group={blank_group} 的 blank 孔全部为异常孔或缺失，无法校正")
+        raise ValueError(
+            f"all blank wells of blank_group={blank_group} are anomalous or missing; blank correction is impossible"
+        )
     return series
 
 
