@@ -189,29 +189,77 @@ In `activity`, A is the accumulated product release and B the catalytic rate. `s
         """
 ## 6 使用自己的数据（从 Google Drive 读取）
 
-1. 在 Google Drive 中新建一个文件夹（例如 `MyDrive/enzyme_assay/exp01`），放入 `readings.csv` 和 `layout.csv`（或 `layout.xlsx`），格式见第 2 节。
-   `experiment.yaml` 不需要自己写：在下面的表单中填写信号类型、单位和标准曲线，程序自动生成该文件并保存到同一文件夹。
-   表单之外的参数使用默认值；需要修改时，参考仓库中的 `templates/experiment.yaml` 编辑 Drive 中生成的文件。
-2. 修改下面单元格中的 `DATA_DIR` 为该文件夹路径，运行后在弹出的窗口中授权访问 Google Drive。
-3. 先运行 `validate`。输入有问题时程序会终止并说明原因和应修改的内容，按提示修改 Drive 中的文件后重新运行本节。
+**步骤 1：准备数据文件夹。** 在 Google Drive 中新建一个文件夹，例如 `我的云端硬盘/enzyme_assay/exp01`，放入两个文件：
+
+- `readings.csv`
+- `layout.csv`（或 `layout.xlsx`）
+
+文件名必须与上面一致，格式见第 2 节。`experiment.yaml` 不需要自己写：下面的表单会根据你填写的信号类型、单位和标准曲线自动生成该文件，保存到同一文件夹。表单之外的参数使用默认值；需要修改时，参考仓库中的 `templates/experiment.yaml` 编辑 Drive 中生成的文件。
+
+**步骤 2：挂载 Google Drive。** 运行下面的第一个单元格。其中的 `drive.mount("/content/drive")` 不需要修改。
+
+- 运行后会弹出授权窗口。选择你的 Google 账号，**所有权限都要勾选（全部授权）**，再点击继续。只授权一部分会导致挂载失败或后面读取文件出错。
+- 挂载成功后，你的 Google Drive 根目录（网页上的“我的云端硬盘”）对应路径 `/content/drive/MyDrive`。
+
+**步骤 3：填写数据文件夹路径。** 只修改单元格中 `DATA_DIR = Path("/content/drive/MyDrive/...")` 里 `MyDrive/` **后面**的部分，改为你的文件夹在 Drive 中的路径。例如文件夹位于 `我的云端硬盘 → enzyme_assay → exp01`，则写：
+
+```python
+DATA_DIR = Path("/content/drive/MyDrive/enzyme_assay/exp01")
+```
+
+路径区分大小写，文件夹名含空格或中文时照原样写。运行后单元格会列出该文件夹中的文件，确认其中有 `readings.csv` 和 `layout.csv`（或 `layout.xlsx`）。路径或文件有误时会直接报错并指出缺少什么。
+
+**步骤 4：** 填写下面的表单生成 `experiment.yaml`，再运行 `validate`。输入有问题时程序会终止并说明原因和应修改的内容，按提示修改 Drive 中的文件后重新运行本节。
 """,
         """
 ## 6 Use your own data (read from Google Drive)
 
-1. Create a folder in Google Drive (for example `MyDrive/enzyme_assay/exp01`) and put `readings.csv` and `layout.csv` (or `layout.xlsx`) in it; formats are in section 2.
-   You do not write `experiment.yaml` yourself: fill in the signal type, units and standard curve in the form below, and the program generates the file and saves it in the same folder.
-   Parameters outside the form use defaults; to change them, edit the generated file in Drive, using `templates/experiment.yaml` in the repository as a reference.
-2. Change `DATA_DIR` in the cell below to your folder path, run it, and authorise access to Google Drive in the pop-up window.
-3. Run `validate` first. When an input has a problem the program stops and states the reason and what to change; edit the files in Drive accordingly and rerun this section.
+**Step 1: Prepare the data folder.** Create a folder in Google Drive, for example `My Drive/enzyme_assay/exp01`, and put two files in it:
+
+- `readings.csv`
+- `layout.csv` (or `layout.xlsx`)
+
+The file names must be exactly these; formats are in section 2. You do not write `experiment.yaml` yourself: the form below generates it from the signal type, units and standard curve you enter, and saves it in the same folder. Parameters outside the form use defaults; to change them, edit the generated file in Drive, using `templates/experiment.yaml` in the repository as a reference.
+
+**Step 2: Mount Google Drive.** Run the first cell below. Leave `drive.mount("/content/drive")` unchanged.
+
+- A pop-up asks for authorisation. Choose your Google account, **tick every permission (grant all of them)** and continue. Granting only some of them makes the mount fail or file reading fail later.
+- After mounting, the root of your Google Drive ("My Drive" on the web) is available at `/content/drive/MyDrive`.
+
+**Step 3: Enter the data folder path.** Change only the part **after** `MyDrive/` in `DATA_DIR = Path("/content/drive/MyDrive/...")` to the path of your folder inside Drive. For a folder at `My Drive → enzyme_assay → exp01`, write:
+
+```python
+DATA_DIR = Path("/content/drive/MyDrive/enzyme_assay/exp01")
+```
+
+The path is case-sensitive; write folder names with spaces or non-ASCII characters exactly as they are. After the cell runs, it lists the files in that folder; check that `readings.csv` and `layout.csv` (or `layout.xlsx`) are there. A wrong path or a missing file stops the cell with an error that names what is missing.
+
+**Step 4:** Fill in the form below to generate `experiment.yaml`, then run `validate`. When an input has a problem the program stops and states the reason and what to change; edit the files in Drive accordingly and rerun this section.
 """,
         """
 ## 6 自分のデータを使う（Google Drive から読み込み）
 
-1. Google Drive にフォルダ（例：`MyDrive/enzyme_assay/exp01`）を作り、`readings.csv` と `layout.csv`（または `layout.xlsx`）を入れます。形式は第 2 節を参照してください。
-   `experiment.yaml` は自分で書く必要はありません。下のフォームにシグナル種別、単位、検量線を入力すると、プログラムがファイルを生成して同じフォルダに保存します。
-   フォーム以外のパラメータは既定値です。変更する場合は、リポジトリの `templates/experiment.yaml` を参考に Drive 上の生成ファイルを編集してください。
-2. 下のセルの `DATA_DIR` をフォルダのパスに変更して実行し、表示されるウィンドウで Google Drive へのアクセスを許可します。
-3. まず `validate` を実行します。入力に問題があるとプログラムは停止し、理由と修正内容を表示します。指示に従って Drive のファイルを直し、この節をもう一度実行してください。
+**手順 1：データ用フォルダを用意する。** Google Drive にフォルダを作成し（例：`マイドライブ/enzyme_assay/exp01`）、次の 2 つのファイルを入れます。
+
+- `readings.csv`
+- `layout.csv`（または `layout.xlsx`）
+
+ファイル名は上記のとおりにしてください。形式は第 2 節を参照。`experiment.yaml` は自分で書く必要はありません。下のフォームに入力したシグナル種別、単位、検量線からプログラムが生成し、同じフォルダに保存します。フォーム以外のパラメータは既定値です。変更する場合は、リポジトリの `templates/experiment.yaml` を参考に Drive 上の生成ファイルを編集してください。
+
+**手順 2：Google Drive をマウントする。** 下の最初のセルを実行します。`drive.mount("/content/drive")` は変更しないでください。
+
+- 実行すると認証のウィンドウが表示されます。Google アカウントを選び、**すべての権限にチェックを入れて（すべて許可）**続行してください。一部だけ許可すると、マウントに失敗したり、後でファイルの読み込みでエラーになったりします。
+- マウントに成功すると、Google Drive のルート（Web 上の「マイドライブ」）が `/content/drive/MyDrive` に対応します。
+
+**手順 3：データフォルダのパスを入力する。** `DATA_DIR = Path("/content/drive/MyDrive/...")` のうち、`MyDrive/` の**後ろ**の部分だけを、Drive 内のフォルダのパスに書き換えます。フォルダが `マイドライブ → enzyme_assay → exp01` にある場合は次のように書きます。
+
+```python
+DATA_DIR = Path("/content/drive/MyDrive/enzyme_assay/exp01")
+```
+
+パスは大文字と小文字を区別します。フォルダ名にスペースや日本語が含まれる場合も、そのまま書いてください。実行するとフォルダ内のファイルが一覧表示されるので、`readings.csv` と `layout.csv`（または `layout.xlsx`）があることを確認します。パスの誤りやファイルの不足があると、足りないものを示すエラーでセルが停止します。
+
+**手順 4：**下のフォームに入力して `experiment.yaml` を生成し、`validate` を実行します。入力に問題があるとプログラムは停止し、理由と修正内容を表示します。指示に従って Drive のファイルを直し、この節をもう一度実行してください。
 """,
     ),
     "form": (
@@ -336,8 +384,14 @@ from google.colab import drive
 
 drive.mount("/content/drive")
 DATA_DIR = Path("/content/drive/MyDrive/enzyme_assay/exp01")
+
+if not DATA_DIR.is_dir():
+    raise FileNotFoundError(f"Folder not found: {DATA_DIR}. Check the path after MyDrive/ and that Drive is mounted.")
 READINGS = DATA_DIR / "readings.csv"
-LAYOUT = next(DATA_DIR.glob("layout.*"))
+layouts = sorted(DATA_DIR.glob("layout.csv")) + sorted(DATA_DIR.glob("layout.xlsx"))
+if not READINGS.exists() or not layouts:
+    raise FileNotFoundError(f"readings.csv and layout.csv (or layout.xlsx) must be in {DATA_DIR}")
+LAYOUT = layouts[0]
 CONFIG = DATA_DIR / "experiment.yaml"
 RESULT_DIR = DATA_DIR / "results"
 print(sorted(p.name for p in DATA_DIR.iterdir()))
