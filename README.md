@@ -29,4 +29,4 @@ blank 孔 `role=blank`，不含酶；样品用 `blank_group` 指向其 blank 对
 
 ## Colab 教程
 
-`notebooks/colab_tutorial.ipynb` 在 Google Colab 中从 GitHub 安装并用示例数据演示完整流程，面向没有本地环境的学生：把三个输入文件放入 Google Drive 文件夹，在 Colab 中挂载 Drive 读取，结果写回同一文件夹。该文件由 `notebooks/build_colab_tutorial.py` 生成，修改教程请改该脚本后重新运行。
+`notebooks/colab_tutorial.ipynb` 在 Google Colab 中从 GitHub 安装并用示例数据演示完整流程，面向没有本地环境的学生：把三个输入文件放入 Google Drive 文件夹，在 Colab 中挂载 Drive 读取，结果写回同一文件夹。默认的 `experiment.yaml` 模板在 `templates/experiment.yaml`（标准曲线需自行填写，其余为默认参数），教程会自动复制到学生的 Drive 文件夹。该文件由 `notebooks/build_colab_tutorial.py` 生成，修改教程请改该脚本后重新运行。

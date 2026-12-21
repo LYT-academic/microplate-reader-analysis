@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from enzyme_assay.cli import main
+from enzyme_assay.config import load_config
 from enzyme_assay.pipeline import run_analysis
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -303,3 +304,22 @@ def test_legend_reports_nd_only_when_present(tmp_path):
     text = (tmp_path / "out" / "report.zh.html").read_text(encoding="utf-8")
     assert "<b>ND</b>（未检出活性）" in text and "空心圆（位于 0）" in text
     assert "红色 ×" not in text
+
+
+def test_default_template_requires_standard_curve_and_matches_defaults(tmp_path):
+    template = ROOT / "templates" / "experiment.yaml"
+    with pytest.raises(ValueError, match="standard_curve 未填写"):
+        load_config(template)
+    filled = (
+        template.read_text(encoding="utf-8")
+        .replace("intercept:  ", "intercept: 0.05 ")
+        .replace("slope:  ", "slope: 3.0 ")
+    )
+    (tmp_path / "experiment.yaml").write_text(filled, encoding="utf-8")
+    config = load_config(tmp_path / "experiment.yaml")
+    assert (config.anomaly.window_s, config.method_a.n_edge_points, config.method_b.min_points) == (180, 3, 6)
+    assert (config.method_b.min_r2, config.residual.x_factor, config.residual.reference_value) == (
+        0.98,
+        "preinc_time_h",
+        0,
+    )

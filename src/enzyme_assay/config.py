@@ -90,6 +90,8 @@ def _standard_curve(raw):
     _require(curve, "absorbance/fluorescence 需要 standard_curve")
     missing = {"intercept", "slope", "slope_unit", "concentration_unit"} - set(curve)
     _require(not missing, f"standard_curve 缺少: {sorted(missing)}")
+    blank = sorted(k for k in missing | set(curve) if curve.get(k) is None)
+    _require(not blank, f"standard_curve 未填写: {blank}")
     expected = f"{raw['signal_unit']}/{normalize_unit(curve['concentration_unit'])}"
     _require(
         normalize_unit(curve["slope_unit"]) == expected,

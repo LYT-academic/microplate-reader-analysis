@@ -119,11 +119,13 @@ HTML(open(f"{OUT}/report.{LANG}.html", encoding="utf-8").read())
 ## 6 使用自己的数据（从 Google Drive 读取）
 
 1. 在 Google Drive 中新建一个文件夹（例如 `MyDrive/enzyme_assay/exp01`），放入三个文件：
-   `readings.csv`、`layout.csv`（或 `layout.xlsx`）、`experiment.yaml`。格式见第 2 节，`experiment.yaml` 以示例为模板修改标准曲线、单位和窗口。
+   `readings.csv` 和 `layout.csv`（或 `layout.xlsx`），格式见第 2 节。`experiment.yaml` 由下面的单元格自动复制默认模板到该文件夹。
+   模板中带「必填」的项（信号类型、信号单位、标准曲线的截距和斜率）需要在 Drive 中打开该文件按自己的实验填写，其余默认值可保持不变。
 2. 修改下面单元格中的 `DATA_DIR` 为该文件夹路径，运行后在弹出的窗口中授权访问 Google Drive。
 3. 先运行 `validate`。输入有问题时程序会终止并说明原因和应修改的内容，按提示修改 Drive 中的文件后重新运行本节。
 """),
     code("""
+import shutil
 from pathlib import Path
 
 from google.colab import drive
@@ -134,6 +136,9 @@ READINGS = DATA_DIR / "readings.csv"
 LAYOUT = next(DATA_DIR.glob("layout.*"))
 CONFIG = DATA_DIR / "experiment.yaml"
 RESULT_DIR = DATA_DIR / "results"
+if not CONFIG.exists():
+    shutil.copy("enzyme-assay-src/templates/experiment.yaml", CONFIG)
+    print("已复制默认 experiment.yaml，请在 Drive 中打开并填写标准曲线后再运行下一个单元格")
 print(sorted(p.name for p in DATA_DIR.iterdir()))
 """),
     code("""

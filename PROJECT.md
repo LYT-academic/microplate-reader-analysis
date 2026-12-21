@@ -160,6 +160,7 @@ P(t)=C_{\mathrm{corrected}}(t)-C_{\mathrm{corrected}}(0)
 
 - `src/enzyme_assay/`：`diagnostics.py`（汇总警告）、`texts.py`（报告、图注、警告的全部文本，每个键含 zh/en/ja 三语）、`labels.py`（图中条件名与坐标轴名的发表级写法，如 `Pre-incubation time (h)`；新增 x 因素的显示名在 `COLUMN_NAMES`/`CONDITION_PHRASES` 补充）、`legends.py`（由配置与结果数据确定性生成每张图的图注：轴、颜色/符号、误差定义、阈值、各状态孔数、ND/NC/†/* 含义；不依赖 AI，随运行自动生成）、`report.py`（自包含 HTML 报告，每张图附图注：方法与公式（代入实际参数）、异常报告、结果摘要、图、文件清单及列说明、复现信息）、`config.py`（配置与单位）、`schema.py`（读入与校验）、`design.py`（条件列、分组标签）、`preprocess.py`（换算、异常检测、blank 校正）、`methods.py`（Method A/B）、`residual.py`（汇总与残余活性）、`plots.py`（Figure 1–6，PNG + SVG）、`pipeline.py`、`cli.py`。
 - `scripts/make_synthetic_example.py`：生成合成示例数据。
+- `templates/experiment.yaml`：带注释的默认配置模板，标准曲线留空，未填写时 `load_config` 报错；Colab 教程在学生 Drive 文件夹缺少该文件时自动复制。
 - `examples/synthetic_assay/`：合成示例输入（由脚本生成并入库）。
 - `tests/test_e2e.py`：端到端集成测试（合成数据校验已知速率、异常剔除、基准回退、xlsx 板图、CLI 出图；合成示例）。
 - 输出：`01_processed_readings.csv`、`02_anomaly_report.csv`（逐孔检测）、`03_warnings.csv`（不中断的警告）、`04_replicate_activity.csv`（含拟合参数）、`05_summary.csv`、`06_residual_activity.csv`、`run_info.json`（输入哈希、配置、版本）、`figures/`、`report.zh.html`/`report.en.html`/`report.ja.html`。`03_warnings.csv` 的说明列为 `message_zh`/`message_en`/`message_ja`。图内文字固定为英文，三个报告共用同一批图。命令行报错与 `validate` 输出仅中文。

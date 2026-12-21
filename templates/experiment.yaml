@@ -1,0 +1,40 @@
+# experiment.yaml 默认模板。带「必填」标记的项需要按自己的实验修改，其余为默认值，可保持不变。
+
+# 必填：信号类型。absorbance（吸光度）、fluorescence（荧光）或 concentration（数据已是浓度）
+signal_type: absorbance
+# 必填：读数的信号单位，例如 A（吸光度）、RFU（荧光）
+signal_unit: A
+
+# 必填：标准曲线 信号 = intercept + slope × 浓度，全实验共用一条
+# slope_unit 必须等于 信号单位/浓度单位（下例为 A/mM）
+standard_curve:
+  intercept:            # 必填：截距（信号单位）
+  slope:                # 必填：斜率，不能为 0
+  slope_unit: A/mM
+  concentration_unit: mM   # 可选 M, mM, uM, nM, pM
+
+# 结果使用的浓度单位
+report_unit: uM
+
+# 异常检测：反应窗口内原始信号持续下降的孔（斜率 < 0 且 R² ≥ min_r2 且降幅 ≥ min_drop）被剔除
+anomaly:
+  window_s: 180         # 检测窗口（s）
+  min_r2: 0.7
+  min_drop: 0.003       # 信号单位；吸光度默认 0.003，荧光等其他信号必须自行设置
+
+# Method A：累计产物释放量 = 窗口末尾 n 点均值 − 起始 n 点均值（负浓度先归零）
+method_a:
+  window_s: 180         # 反应窗口（s）
+  n_edge_points: 3      # 每端取的点数；窗口内每个样品孔至少需要 2 × n 个读数点
+
+# Method B：催化速率 = 最长线性区间的斜率
+method_b:
+  min_points: 6         # 线性区间最少点数；不得超过每孔的读数总点数
+  min_r2: 0.98          # 线性区间的 R² 下限
+  activity_alpha: 0.05  # 无合格区间时，整条曲线趋势检验的显著性水平，用于区分 ND（无活性）与 NC（无法计算）
+
+# 残余活性：每个条件相对基准水平的百分比
+residual:
+  x_factor: preinc_time_h    # 比较的因素（layout 中的列名），默认预孵育时间
+  reference_value: 0         # 作为 100% 的水平，默认预孵育 0 h（T0）
+  min_reference_activity: 0  # 基准活性不大于该值时，回退到后续第一个大于它的水平
