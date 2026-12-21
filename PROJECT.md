@@ -179,7 +179,7 @@ P(t)=C_{\mathrm{corrected}}(t)-C_{\mathrm{corrected}}(0)
 
 ## 13. 待办
 
-- Colab 教程已完成：`notebooks/colab_tutorial.ipynb`，由 `notebooks/build_colab_tutorial.py` 生成。
+- Colab 教程已完成：`notebooks/colab_tutorial.{zh,en,ja}.ipynb` 三个语言版本，由 `notebooks/build_colab_tutorial.py` 一次生成（说明文字三语并列，代码单元相同，仅 `LANG` 与警告列 `message_<lang>` 随语言变化）；修改教程只改该脚本。
 - 最适温度/pH 的“最大活性为 100%”归一化模式：是否需要尚未确定，暂不实现（已移除相关代码与配置项）。
 - Method A 的“先检测增长区段”可选模式（已讨论，默认关闭，未实现）。
 
