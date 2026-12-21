@@ -1,0 +1,39 @@
+[project]
+name = "enzyme-assay"
+version = "0.1.0"
+description = "微孔板酶活性数据分析与可视化"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "scipy", "matplotlib", "pyyaml", "openpyxl"]
+
+[project.scripts]
+enzyme-assay = "enzyme_assay.cli:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests", "scripts", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-args = 8
+
+[tool.ruff.lint.per-file-ignores]
+"src/enzyme_assay/report.py" = ["E501"]
+"src/enzyme_assay/legends.py" = ["E501"]
+"src/enzyme_assay/texts.py" = ["E501"]
+"notebooks/build_colab_tutorial.py" = ["E501"]
