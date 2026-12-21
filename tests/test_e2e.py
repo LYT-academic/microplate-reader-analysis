@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from enzyme_assay.cli import main
-from enzyme_assay.config import load_config
+from enzyme_assay.config import load_config, write_config
 from enzyme_assay.pipeline import run_analysis
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -323,3 +323,34 @@ def test_default_template_requires_standard_curve_and_matches_defaults(tmp_path)
         "preinc_time_h",
         0,
     )
+
+
+def test_write_config_from_form_values(tmp_path):
+    fields = {
+        "signal_type": "absorbance", "signal_unit": "A", "intercept": "0.052", "slope": "2.8",
+        "concentration_unit": "mM", "report_unit": "uM", "window_s": 120, "min_drop": "",
+    }  # fmt: skip
+    config = write_config(tmp_path / "experiment.yaml", fields)
+    assert config.standard_curve.slope == 2.8 and config.standard_curve.slope_unit == "A/mM"
+    assert (config.anomaly.window_s, config.method_a.window_s, config.anomaly.min_drop) == (120, 120, 0.003)
+    reloaded = load_config(tmp_path / "experiment.yaml")
+    assert reloaded == config
+
+
+def test_write_config_rejects_missing_curve_and_removes_file(tmp_path):
+    fields = {"signal_type": "absorbance", "signal_unit": "A", "intercept": "", "slope": "", "concentration_unit": "mM"}
+    with pytest.raises(ValueError, match="standard_curve 未填写"):
+        write_config(tmp_path / "experiment.yaml", fields)
+    assert not (tmp_path / "experiment.yaml").exists()
+    with pytest.raises(ValueError, match="min_drop"):
+        write_config(
+            tmp_path / "f.yaml",
+            {**fields, "signal_type": "fluorescence", "signal_unit": "RFU", "intercept": "0", "slope": "1"},
+        )
+
+
+def test_write_config_for_concentration_signal(tmp_path):
+    config = write_config(
+        tmp_path / "c.yaml", {"signal_type": "concentration", "concentration_unit": "uM", "min_drop": "0.5"}
+    )
+    assert config.standard_curve is None and config.data_concentration_unit == "uM"

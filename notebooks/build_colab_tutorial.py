@@ -119,13 +119,13 @@ HTML(open(f"{OUT}/report.{LANG}.html", encoding="utf-8").read())
 ## 6 使用自己的数据（从 Google Drive 读取）
 
 1. 在 Google Drive 中新建一个文件夹（例如 `MyDrive/enzyme_assay/exp01`），放入三个文件：
-   `readings.csv` 和 `layout.csv`（或 `layout.xlsx`），格式见第 2 节。`experiment.yaml` 由下面的单元格自动复制默认模板到该文件夹。
-   模板中带「必填」的项（信号类型、信号单位、标准曲线的截距和斜率）需要在 Drive 中打开该文件按自己的实验填写，其余默认值可保持不变。
+   `readings.csv` 和 `layout.csv`（或 `layout.xlsx`），格式见第 2 节。
+   `experiment.yaml` 不需要自己写：在下面的表单中填写信号类型、单位和标准曲线，程序自动生成该文件并保存到同一文件夹。
+   表单之外的参数使用默认值；需要修改时，参考仓库中的 `templates/experiment.yaml` 编辑 Drive 中生成的文件。
 2. 修改下面单元格中的 `DATA_DIR` 为该文件夹路径，运行后在弹出的窗口中授权访问 Google Drive。
 3. 先运行 `validate`。输入有问题时程序会终止并说明原因和应修改的内容，按提示修改 Drive 中的文件后重新运行本节。
 """),
     code("""
-import shutil
 from pathlib import Path
 
 from google.colab import drive
@@ -136,10 +136,44 @@ READINGS = DATA_DIR / "readings.csv"
 LAYOUT = next(DATA_DIR.glob("layout.*"))
 CONFIG = DATA_DIR / "experiment.yaml"
 RESULT_DIR = DATA_DIR / "results"
-if not CONFIG.exists():
-    shutil.copy("enzyme-assay-src/templates/experiment.yaml", CONFIG)
-    print("已复制默认 experiment.yaml，请在 Drive 中打开并填写标准曲线后再运行下一个单元格")
 print(sorted(p.name for p in DATA_DIR.iterdir()))
+"""),
+    md("""
+### 填写实验参数
+
+运行下面的表单单元格前，在表单中填写：
+
+- **signal_type**：`absorbance`（吸光度）、`fluorescence`（荧光）、`concentration`（数据已是浓度）
+- **signal_unit**：读数的信号单位，例如 `A`、`RFU`（signal_type 为 `concentration` 时不用）
+- **intercept、slope**：标准曲线 信号 = intercept + slope × 浓度。slope 的单位为 `信号单位/浓度单位`，例如吸光度 A、浓度 mM 时为 A/mM
+- **concentration_unit**：标准曲线中浓度的单位（`concentration` 类型时为数据的浓度单位）
+- **report_unit**：结果使用的浓度单位
+- **window_s**：反应窗口（s），用于异常检测和 Method A，默认 180
+- **min_drop**：异常检测的最小降幅（信号单位）。吸光度留空即用默认 0.003；荧光等其他信号必须填写
+
+intercept 和 slope 不能留空。已有 `experiment.yaml` 且不想覆盖时，取消勾选 `overwrite_config`。
+"""),
+    code("""
+#@title 实验参数表单
+signal_type = "absorbance"  #@param ["absorbance", "fluorescence", "concentration"]
+signal_unit = "A"  #@param {type:"string"}
+intercept = ""  #@param {type:"string"}
+slope = ""  #@param {type:"string"}
+concentration_unit = "mM"  #@param ["M", "mM", "uM", "nM", "pM"]
+report_unit = "uM"  #@param ["M", "mM", "uM", "nM", "pM"]
+window_s = 180  #@param {type:"number"}
+min_drop = ""  #@param {type:"string"}
+overwrite_config = True  #@param {type:"boolean"}
+
+from enzyme_assay.config import write_config
+
+if overwrite_config or not CONFIG.exists():
+    write_config(CONFIG, {
+        "signal_type": signal_type, "signal_unit": signal_unit, "intercept": intercept, "slope": slope,
+        "concentration_unit": concentration_unit, "report_unit": report_unit, "window_s": window_s,
+        "min_drop": min_drop,
+    })
+print(CONFIG.read_text(encoding="utf-8"))
 """),
     code("""
 !python -m enzyme_assay validate --readings "{READINGS}" --layout "{LAYOUT}" --config "{CONFIG}"

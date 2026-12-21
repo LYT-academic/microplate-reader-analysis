@@ -158,3 +158,41 @@ def load_config(path):
             float(residual["min_reference_activity"]),
         ),
     )
+
+
+def _number(value):
+    return None if value in (None, "") else float(value)
+
+
+def _config_dict(fields):
+    signal_type, unit = fields["signal_type"], fields.get("concentration_unit")
+    raw = {"signal_type": signal_type, "report_unit": fields.get("report_unit", "uM")}
+    if signal_type == "concentration":
+        raw["concentration_unit"] = unit
+    else:
+        signal_unit = fields.get("signal_unit")
+        raw["signal_unit"] = signal_unit
+        raw["standard_curve"] = {
+            "intercept": _number(fields.get("intercept")),
+            "slope": _number(fields.get("slope")),
+            "slope_unit": f"{signal_unit}/{unit}",
+            "concentration_unit": unit,
+        }
+    window = _number(fields.get("window_s"))
+    if window is not None:
+        raw["anomaly"] = {"window_s": window}
+        raw["method_a"] = {"window_s": window}
+    min_drop = _number(fields.get("min_drop"))
+    if min_drop is not None:
+        raw.setdefault("anomaly", {})["min_drop"] = min_drop
+    return raw
+
+
+def write_config(path, fields):
+    path = Path(path)
+    path.write_text(yaml.safe_dump(_config_dict(fields), sort_keys=False, allow_unicode=True), encoding="utf-8")
+    try:
+        return load_config(path)
+    except ValueError:
+        path.unlink()
+        raise
