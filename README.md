@@ -1,8 +1,20 @@
 # microplate-reader-analysis
 
-酶活性（吸光度 / 荧光）微孔板数据分析与可视化。设计、决策与验收标准见 `PROJECT.md`。
+**English** | [中文](README.zh.md) | [日本語](README.ja.md)
 
-## 用法
+Analysis and visualisation of enzyme-activity microplate data (absorbance / fluorescence): anomaly detection, blank correction, two activity measures, residual activity against a reference condition, publication-style figures, and an automatically generated report in Chinese, English and Japanese. Design decisions and acceptance criteria are in `PROJECT.md` (Chinese).
+
+## Quick start
+
+For students without a local environment, use the Colab tutorials (data are read from Google Drive):
+
+| Language | Tutorial |
+|---|---|
+| English | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.en.ipynb) |
+| 中文 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.zh.ipynb) |
+| 日本語 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.ja.ipynb) |
+
+Local use:
 
 ```bash
 mamba env create -f environment.yml
@@ -11,30 +23,33 @@ python -m enzyme_assay validate --readings readings.csv --layout layout.csv --co
 python -m enzyme_assay run --readings readings.csv --layout layout.csv --config experiment.yaml --out results/
 ```
 
-示例见 `examples/synthetic_assay/`，完整流程见 `./run_example.sh`。
+An example is in `examples/synthetic_assay/` (synthetic data); `./run_example.sh` runs the whole workflow. `./run_tests.sh` runs lint and tests. Terminal output is in English.
 
-## 输入
+## Input
 
-| 文件 | 内容 |
+| File | Content |
 |---|---|
-| `readings.csv` | `run_id, well, time_s, signal`，每行一个读数，时间可不等间隔 |
-| `layout.csv` / `.xlsx` | 每孔一行：`run_id, well, role(sample/blank), sample_id, replicate, enzyme, enzyme_conc, enzyme_conc_unit, preinc_time_h, preinc_temp_C, preinc_pH, reaction_temp_C, reaction_pH, blank_group`，可追加 `x_` 前缀列 |
-| `experiment.yaml` | 信号类型、标准曲线、异常检测与两种方法的参数、残余活性设置 |
+| `readings.csv` | `run_id, well, time_s, signal`; one reading per row, intervals may be unequal |
+| `layout.csv` / `.xlsx` | One row per well: `run_id, well, role (sample/blank), sample_id, replicate, enzyme, enzyme_conc, enzyme_conc_unit, preinc_time_h, preinc_temp_C, preinc_pH, reaction_temp_C, reaction_pH, blank_group`; columns with the prefix `x_` add custom factors |
+| `experiment.yaml` | Signal type, standard curve, parameters of anomaly detection and of the two methods, residual-activity settings. A commented default is in `templates/experiment.yaml` |
 
-blank 孔 `role=blank`，不含酶；样品用 `blank_group` 指向其 blank 对照。
+Blank wells have `role=blank` and contain no enzyme; a sample points to its blank control through `blank_group`.
 
-## 输出
+## Methods in brief
 
-运行后在输出目录生成 `report.zh.html`、`report.en.html`、`report.ja.html`（内容相同的中、英、日三个版本；处理方法、公式、异常报告、结果摘要、图与文件清单）、`01`–`06` 编号的 CSV、`run_info.json` 和 `figures/`（PNG 与可编辑 SVG）。
+1. **Anomaly detection**: a well whose raw signal keeps decreasing in the reaction window is excluded and reported.
+2. **Blank correction**: the mean of the blank wells of the same `blank_group` (interpolated in time) is subtracted.
+3. **Method A**: accumulated product release = mean of the last k points − mean of the first k points of the window, after negative concentrations are set to 0.
+4. **Method B**: catalytic rate = slope of the longest linear interval (at least `min_points` points, R² ≥ `min_r2`).
+5. **Residual activity**: percentage of each condition relative to the reference level (default pre-incubation 0 h), with first-order error propagation.
+6. **Status**: ND means no activity detected (counted as 0); NC means not computable (not counted, never read as "no activity"); excluded wells are listed in the anomaly report.
 
-## Colab 教程
+Formulas with the parameters of each run are written to the report.
 
-面向没有本地环境的学生：把输入文件放入 Google Drive 文件夹，在 Colab 中挂载 Drive 读取，结果写回同一文件夹。按语言选择：
+## Output
 
-| 语言 | 教程 |
-|---|---|
-| 中文 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.zh.ipynb) |
-| English | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.en.ipynb) |
-| 日本語 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LYT-academic/microplate-reader-analysis/blob/main/notebooks/colab_tutorial.ja.ipynb) |
+The output folder contains `report.en.html`, `report.zh.html` and `report.ja.html` (identical content in three languages: methods, formulas, anomaly report, result summary, figures with legends, file list), the numbered CSV files `01`–`06`, `run_info.json` (input hashes, configuration, versions) and `figures/` (PNG and editable SVG).
 
-教程提供表单单元格，学生填写信号类型、单位、标准曲线等数字后自动生成 `experiment.yaml` 并保存到 Drive 文件夹，其余参数用默认值；默认模板在 `templates/experiment.yaml`，需要改动其他参数时参考。三个 notebook 由 `notebooks/build_colab_tutorial.py` 生成，修改教程请改该脚本后重新运行。
+## Colab tutorials
+
+The tutorials install the package from this repository, run the example, and then analyse the user's own files in a Google Drive folder. A form cell generates `experiment.yaml` from the signal type, units and standard curve. The three notebooks are generated by `notebooks/build_colab_tutorial.py`; edit that script to change them.

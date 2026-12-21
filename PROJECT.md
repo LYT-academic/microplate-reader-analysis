@@ -116,7 +116,7 @@ P(t)=C_{\mathrm{corrected}}(t)-C_{\mathrm{corrected}}(0)
 ## 7. 项目工程要求
 
 - CLI 与 Colab 共用 Python 分析模块。
-- 提供 README.md、PROJECT.md、依赖配置及示例数据。
+- 提供三语 README（`README.md` 英文为主页，`README.zh.md`、`README.ja.md`；首行互相切换链接，三者内容需同步修改）、PROJECT.md、依赖配置及示例数据。
 - 导出原始处理记录、重复级计算结果、汇总统计、拟合参数及残余活性 CSV。
 - 确保分析具有可复现性。
 - 提供面向学生的 Google Colab 教程。

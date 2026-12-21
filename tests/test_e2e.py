@@ -370,3 +370,14 @@ def test_colab_tutorials_exist_in_three_languages_with_matching_structure():
     english = "".join("".join(c["source"]) for c in notebooks["en"]["cells"])
     japanese = "".join("".join(c["source"]) for c in notebooks["ja"]["cells"])
     assert "Anomaly report" in english and "異常レポート" in japanese
+
+
+def test_readme_exists_in_three_languages_with_language_switch():
+    files = {"en": "README.md", "zh": "README.zh.md", "ja": "README.ja.md"}
+    for lang, name in files.items():
+        text = (ROOT / name).read_text(encoding="utf-8")
+        switch = text.splitlines()[2]
+        assert switch.count("|") == 2 and "**" in switch
+        for other in files.values():
+            assert other in switch or other == name
+        assert f"colab_tutorial.{lang}.ipynb" in text
